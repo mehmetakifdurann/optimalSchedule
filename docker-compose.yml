@@ -1,0 +1,59 @@
+# OptiSched full stack — one command for the whole team:
+#
+#     docker compose up --build
+#
+# Then open http://localhost:5173
+#
+# Services:
+#   db       PostgreSQL 16, seeded from database/docker-init/ on first start
+#   backend  FastAPI + OR-Tools solver
+#   frontend React app served by nginx, proxying /api -> backend
+
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: optisched
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      # Seed (schema + existing data) runs only when pgdata is empty.
+      - ./database/docker-init:/docker-entrypoint-initdb.d:ro
+    ports:
+      # Host 5433 -> container 5432 (host 5432 is often taken by a local
+      # Postgres). Only needed if you want to inspect the DB from the host;
+      # the backend talks to "db:5432" over the internal network.
+      - "5433:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d optisched"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    environment:
+      DATABASE_URL: postgresql://postgres:postgres@db:5432/optisched
+      FRONTEND_ORIGIN: http://localhost:5173
+      APP_SECRET: ${APP_SECRET:-change-this-development-secret}
+      TOKEN_TTL_SECONDS: "28800"
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "8000:8000"
+
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend-files/Dockerfile
+    depends_on:
+      - backend
+    ports:
+      - "5173:80"
+
+volumes:
+  pgdata:

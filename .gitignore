@@ -1,0 +1,10 @@
+.DS_Store
+.venv/
+.test-postgres/
+__pycache__/
+*.pyc
+frontend-files/node_modules/
+frontend-files/dist/
+outputs/
+
+real_deal_database/

@@ -1,0 +1,12 @@
+.git
+.gitignore
+.DS_Store
+**/.DS_Store
+.venv/
+**/__pycache__/
+**/*.pyc
+.test-postgres/
+outputs/
+frontend-files/node_modules/
+frontend-files/dist/
+docs/
